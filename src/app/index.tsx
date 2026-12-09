@@ -1,3 +1,4 @@
+import { Link } from "expo-router";
 import { useMemo, useState } from "react";
 import {
   FlatList,
@@ -104,6 +105,8 @@ export default function AtivosScreen() {
             Ativos<Text style={styles.logoHighlight}>Tijuca</Text>
           </Text>
         </View>
+
+        <Link href={"/menu"}>Menu</Link>
 
         <Pressable hitSlop={12} style={styles.menuButton}>
           <Text style={styles.menuIcon}>☰</Text>
