@@ -1,167 +1,233 @@
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import { login } from '@/services/auth';
-import { getApiErrorMessage } from '@/lib/api';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const C = {
-  page: '#F4F7FB',
-  surface: '#FFFFFF',
-  border: '#E2E8F0',
-  text: '#1E293B',
-  muted: '#64748B',
-  navy: '#1A2B4C',
-  teal: '#0FA3B1',
-  accent: '#F29F05',
-  danger: '#DC2626',
-  white: '#FFFFFF',
-};
+import { AuthHero } from '@/components/auth-hero';
+import { BrandLogo } from '@/components/brand-logo';
+import { FormError } from '@/components/form-error';
+import { PrimaryButton } from '@/components/primary-button';
+import { TextField } from '@/components/text-field';
+import { getApiErrorMessage } from '@/lib/api';
+import { login } from '@/services/auth';
+import { useTheme } from '@/theme/theme-provider';
+import { fonts, radius, spacing } from '@/theme/tokens';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen() {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+
+  function validate() {
+    const next: { email?: string; password?: string } = {};
+
+    if (!email.trim()) {
+      next.email = 'Informe seu e-mail.';
+    } else if (!EMAIL_PATTERN.test(email.trim())) {
+      next.email = 'Informe um e-mail válido.';
+    }
+
+    if (!password) {
+      next.password = 'Informe sua senha.';
+    } else if (password.length < 6) {
+      next.password = 'A senha deve ter pelo menos 6 caracteres.';
+    }
+
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  }
 
   async function handleLogin() {
-    setError('');
-
-    if (!email.trim() || !password) {
-      setError('Informe e-mail e senha.');
-      return;
-    }
-
-    if (password.length < 6) {
-      setError('A senha deve ter pelo menos 6 caracteres.');
-      return;
-    }
+    setFormError('');
+    if (!validate()) return;
 
     setLoading(true);
     try {
       await login(email, password);
-      router.replace('/assets');
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'E-mail ou senha inválidos.'));
+      router.replace('/orders');
+    } catch (error) {
+      setFormError(
+        getApiErrorMessage(error, 'Não foi possível entrar. Verifique seus dados.'),
+      );
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView
+      edges={['top']}
+      style={[styles.safe, { backgroundColor: colors.hero }]}>
+      <StatusBar style="light" />
+
       <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.container}>
-          <View style={styles.brand}>
-            <View style={styles.dots}>
-              <View style={[styles.dot, { backgroundColor: C.accent }]} />
-              <View style={[styles.dot, { backgroundColor: C.teal }]} />
+        style={{ flex: 1, backgroundColor: colors.page }}
+        behavior="padding">
+        <ScrollView
+          style={{ backgroundColor: colors.page }}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <AuthHero />
+
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: colors.surfaceRaised,
+                borderColor: colors.border,
+                paddingBottom: Math.max(insets.bottom, spacing.xxl),
+              },
+            ]}>
+            <View style={styles.cardHandleRow}>
+              <View style={[styles.handle, { backgroundColor: colors.border }]} />
             </View>
-            <Text style={styles.logo}>
-              ativos<Text style={{ color: C.teal }}>Tijuca</Text>
+
+            <Text style={[styles.title, { color: colors.text }]}>Boas-vindas</Text>
+            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+              Entre para acompanhar ativos e ordens de serviço.
             </Text>
-            <Text style={styles.subtitle}>Gestão de ativos e manutenção</Text>
+
+            <View style={styles.form}>
+              <TextField
+                label="E-mail"
+                placeholder="@gmail.com"
+                value={email}
+                onChangeText={(value) => {
+                  setEmail(value);
+                  if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
+                }}
+                error={errors.email}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                textContentType="emailAddress"
+                returnKeyType="next"
+              />
+
+              <TextField
+                label="Senha"
+                placeholder="Digite sua senha"
+                value={password}
+                onChangeText={(value) => {
+                  setPassword(value);
+                  if (errors.password) {
+                    setErrors((current) => ({ ...current, password: undefined }));
+                  }
+                }}
+                error={errors.password}
+                secureTextEntry
+                autoCapitalize="none"
+                textContentType="password"
+                returnKeyType="go"
+                onSubmitEditing={handleLogin}
+              />
+
+              <FormError message={formError} />
+
+              <PrimaryButton
+                label="Entrar"
+                onPress={handleLogin}
+                loading={loading}
+                style={styles.button}
+              />
+            </View>
+
+            <View style={styles.linkRow}>
+              <Text style={[styles.linkText, { color: colors.textMuted }]}>
+                Ainda não tem conta?
+              </Text>
+              <Pressable
+                onPress={() => router.push('/register')}
+                hitSlop={8}
+                accessibilityRole="link"
+                accessibilityLabel="Criar conta"
+                style={({ pressed }) => [styles.linkButton, pressed && styles.pressed]}>
+                <Text style={[styles.link, { color: colors.tabActiveText }]}>Criar conta</Text>
+              </Pressable>
+            </View>
+
+            <View style={[styles.footer, { borderTopColor: colors.border }]}>
+              <BrandLogo height={26} />
+              <Text style={[styles.footerText, { color: colors.textMuted }]}>
+                Gestão de ativos e manutenção
+              </Text>
+            </View>
           </View>
-
-          <View style={styles.card}>
-            <Text style={styles.title}>Entrar</Text>
-
-            <Text style={styles.label}>E-mail</Text>
-            <TextInput
-              style={styles.input}
-              value={email}
-              onChangeText={setEmail}
-              placeholder="seu@email.com"
-              placeholderTextColor={C.muted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              textContentType="emailAddress"
-            />
-
-            <Text style={styles.label}>Senha</Text>
-            <TextInput
-              style={styles.input}
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Sua senha"
-              placeholderTextColor={C.muted}
-              secureTextEntry
-              textContentType="password"
-            />
-
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-
-            <Pressable
-              style={({ pressed }) => [
-                styles.button,
-                pressed && styles.buttonPressed,
-                loading && styles.buttonDisabled,
-              ]}
-              onPress={handleLogin}
-              disabled={loading}>
-              {loading ? (
-                <ActivityIndicator color={C.white} />
-              ) : (
-                <Text style={styles.buttonText}>Entrar</Text>
-              )}
-            </Pressable>
-          </View>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: C.page },
-  flex: { flex: 1 },
-  container: { flex: 1, justifyContent: 'center', padding: 24 },
-  brand: { alignItems: 'center', marginBottom: 32 },
-  dots: { flexDirection: 'row', gap: 6, marginBottom: 8 },
-  dot: { width: 10, height: 10, borderRadius: 3 },
-  logo: { fontSize: 32, fontWeight: '700', color: C.navy },
-  subtitle: { marginTop: 6, fontSize: 14, color: C.muted },
+  safe: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
   card: {
-    backgroundColor: C.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 20,
-    gap: 8,
+    flexGrow: 1,
+    marginTop: -28,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.sm,
+    minHeight: 480,
   },
-  title: { fontSize: 22, fontWeight: '700', color: C.navy, marginBottom: 8 },
-  label: { fontSize: 14, fontWeight: '600', color: C.text, marginTop: 4 },
-  input: {
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: C.text,
-    backgroundColor: C.surface,
+  cardHandleRow: { alignItems: 'center', paddingVertical: spacing.sm },
+  handle: { width: 42, height: 4, borderRadius: 2 },
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.4,
   },
-  error: { color: C.danger, fontSize: 13, marginTop: 4 },
-  button: {
-    marginTop: 12,
-    backgroundColor: C.navy,
-    borderRadius: 10,
-    paddingVertical: 14,
+  subtitle: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: spacing.xs,
+  },
+  form: { gap: spacing.lg, marginTop: spacing.xl },
+  button: { marginTop: spacing.xs },
+  linkRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: spacing.xl,
+    minHeight: 44,
   },
-  buttonPressed: { opacity: 0.85 },
-  buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: C.white, fontSize: 16, fontWeight: '700' },
+  linkText: { fontFamily: fonts.body, fontSize: 13.5 },
+  linkButton: { minHeight: 44, justifyContent: 'center' },
+  link: { fontFamily: fonts.bold, fontSize: 13.5 },
+  footer: {
+    marginTop: 'auto',
+    paddingTop: spacing.xl,
+    borderTopWidth: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  footerText: {
+    fontFamily: fonts.body,
+    fontSize: 11.5,
+    textAlign: 'center',
+  },
+  pressed: { opacity: 0.6 },
 });

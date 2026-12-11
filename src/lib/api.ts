@@ -1,7 +1,7 @@
-import axios from 'axios';
-import * as SecureStore from 'expo-secure-store';
+import { create, isAxiosError } from 'axios';
+import { getItem } from '@/lib/storage';
 
-const api = axios.create({
+const api = create({
   baseURL: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000',
   timeout: 15000,
   headers: {
@@ -10,7 +10,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  const token = await SecureStore.getItemAsync('accessToken');
+  const token = await getItem('accessToken');
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -20,7 +20,7 @@ api.interceptors.request.use(async (config) => {
 });
 
 export function getApiErrorMessage(err: unknown, fallback: string) {
-  if (axios.isAxiosError(err)) {
+  if (isAxiosError(err)) {
     const message = err.response?.data?.message;
 
     if (Array.isArray(message)) return message.join('\n');

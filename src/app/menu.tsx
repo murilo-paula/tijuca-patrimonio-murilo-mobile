@@ -1,241 +1,251 @@
-import type { ComponentProps } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-// Objeto com as cores principais da interface para manter consistência visual.
-const C = {
-    page: "#F4F7FB",       // Fundo da área principal da página.
-    surface: "#FFFFFF",    // Fundo branco para barra superior e cartão.
-    border: "#E2E8F0",     // Cor para bordas subtis.
-    text: "#1E293B",       // Cor principal para textos e ícones.
-    muted: "#64748B",      // Cor secundária para textos discretos e seta.
-    navy: "#1A2B4C",       // Azul-marinho para títulos e destaque da marca.
-    teal: "#0FA3B1",       // Azul-esverdeado para o destaque "Tijuca".
-    accent: "#F29F05",     // Amarelo/âmbar para o detalhe do emblema.
+import { AppHeader } from '@/components/app-header';
+import { SwitchRow } from '@/components/switch-row';
+import { TabBar } from '@/components/tab-bar';
+import { logout } from '@/services/auth';
+import { useTheme } from '@/theme/theme-provider';
+import { fonts, radius, spacing } from '@/theme/tokens';
+
+type MenuLink = {
+  id: string;
+  label: string;
+  description: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
 };
 
-// Tipo auxiliar que reúne todos os nomes válidos de ícones do `Ionicons`.
-type IoniconName = ComponentProps<typeof Ionicons>["name"];
+export default function MenuScreen() {
+  const { colors, isDark, toggle } = useTheme();
 
-// Define o formato de cada item que vai aparecer no menu.
-type MenuItem = {
-    id: string;                                          // Identificador único de cada opção.
-    label: string;                                       // Texto visível para o utilizador.
-    icon: IoniconName;                                   // Nome do ícone correspondente.
-    action: "orders" | "assets" | "settings" | "logout"; // Identificador da ação ao clicar.
-};
+  const links: MenuLink[] = [
+    {
+      id: 'orders',
+      label: 'Ordens de serviço',
+      description: 'Acompanhar manutenções da unidade',
+      icon: 'document-text-outline',
+      onPress: () => router.replace('/orders'),
+    },
+    {
+      id: 'assets',
+      label: 'Ativos',
+      description: 'Consultar equipamentos e histórico',
+      icon: 'cube-outline',
+      onPress: () => router.replace('/ativos'),
+    },
+    {
+      id: 'settings',
+      label: 'Configurações',
+      description: 'Preferências, perfil e privacidade',
+      icon: 'settings-outline',
+      onPress: () => router.push('/settings'),
+    },
+  ];
 
-// Lista com as quatro opções apresentadas no ecrã de menu.
-const MENU_ITEMS: MenuItem[] = [
-    { id: "orders", label: "Ordens de serviço", icon: "document-text-outline", action: "orders" },
-    { id: "assets", label: "Ativos", icon: "cube-outline", action: "assets" },
-    { id: "settings", label: "Configurações", icon: "settings-outline", action: "settings" },
-    { id: "logout", label: "Sair", icon: "log-out-outline", action: "logout" },
-];
+  async function handleLogout() {
+    await logout();
+    router.replace('/login');
+  }
 
-export default function Menu() {
-    return (
-        <SafeAreaView style={styles.tela}>
-            {/* Top */}
-            <View style={styles.topo}>
-                <View style={styles.marcaLinha}>
-                    <View style={styles.logoCubos}>
-                        <View style={[styles.cubo, { backgroundColor: C.accent, top: 0, left: 6 }]} />
-                        <View style={[styles.cubo, { backgroundColor: C.navy, bottom: 0, left: 0 }]} />
-                        <View style={[styles.cubo, { backgroundColor: C.teal, bottom: 0, right: 0 }]} />
-                    </View>
+  return (
+    <SafeAreaView edges={['top']} style={[styles.safe, { backgroundColor: colors.page }]}>
+      <AppHeader />
 
-                    <Text style={styles.marcaTexto}>
-                        <Text style={styles.marcaAzulEscuro}>ativos</Text>
-                        <Text style={styles.marcaAzulVerde}>Tijuca</Text>
-                    </Text>
-                </View>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text style={[styles.title, { color: colors.text }]}>Menu</Text>
+        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+          Navegue pelas áreas do ativosTijuca.
+        </Text>
 
-                <Pressable
-                    style={({ pressed }) => [styles.botaoVoltar, pressed && styles.pressionado]}
-                    hitSlop={10}
-                    onPress={() => {
-                        console.log("Clicou em Voltar");
-                        Alert.alert("Voltar", "Botão voltar pressionado");
-                    }}
-                >
-                    <Ionicons name="arrow-back" size={23} color={C.muted} />
-                </Pressable>
-            </View>
+        <View
+          style={[
+            styles.profileCard,
+            { backgroundColor: colors.surfaceRaised, borderColor: colors.border },
+          ]}>
+          <View style={[styles.avatar, { backgroundColor: colors.brandSoft }]}>
+            <Text style={[styles.avatarText, { color: colors.brand }]}>AT</Text>
+          </View>
 
-            {/* Page */}
-            <View style={styles.meio}>
-                <View style={styles.cartao}>
-                    <Text style={styles.tituloCartao}>Menu de navegação</Text>
+          <View style={styles.profileText}>
+            <Text style={[styles.profileName, { color: colors.text }]}>Administrador</Text>
+            <Text style={[styles.profileEmail, { color: colors.textMuted }]}>
+              admin@tijuca.com
+            </Text>
+          </View>
 
-                    {MENU_ITEMS.map((item) => (
-                        <Pressable
-                            key={item.id}
-                            style={({ pressed }) => [styles.itemMenu, pressed && styles.pressionado]}
-                            onPress={() => {
-                                console.log("Clicou em:", item.action);
-                                Alert.alert("Navegação", `Selecionaste: ${item.label}`);
-                            }}
-                        >
-                            <Ionicons name={item.icon} size={20} color={C.muted} />
-                            <Text style={styles.textoItem}>{item.label}</Text>
-                        </Pressable>
-                    ))}
-                </View>
+          <View style={[styles.roleBadge, { backgroundColor: colors.brandSoft }]}>
+            <Text style={[styles.roleText, { color: colors.tabActiveText }]}>Admin</Text>
+          </View>
+        </View>
 
-                <Text style={styles.legendaMeio}>ativosTijuca · Gestão de ativos e manutenção</Text>
-            </View>
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Navegação</Text>
 
-            {/* Bottom */}
-            <View style={styles.base}>
-                <Pressable
-                    style={({ pressed }) => [styles.aba, pressed && styles.pressionado]}
-                    onPress={() => {
-                        console.log("Clicou na aba Ordens");
-                        Alert.alert("Navegação", "Abrindo Ordens");
-                    }}
-                >
-                    <Ionicons name="document-text-outline" size={20} color={C.muted} />
-                    <Text style={styles.textoAba}>Ordens</Text>
-                </Pressable>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surfaceRaised, borderColor: colors.border },
+          ]}>
+          {links.map((link, index) => (
+            <Pressable
+              key={link.id}
+              onPress={link.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={link.label}
+              accessibilityHint={link.description}
+              style={({ pressed }) => [
+                styles.link,
+                index < links.length - 1 && {
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.border,
+                },
+                pressed && styles.pressed,
+              ]}>
+              <View style={[styles.linkIcon, { backgroundColor: colors.brandSoft }]}>
+                <Ionicons name={link.icon} size={19} color={colors.brand} />
+              </View>
 
-                <Pressable
-                    style={({ pressed }) => [styles.aba, pressed && styles.pressionado]}
-                    onPress={() => {
-                        console.log("Clicou na aba Ativos");
-                        Alert.alert("Navegação", "Abrindo Ativos");
-                    }}
-                >
-                    <Ionicons name="cube-outline" size={20} color={C.muted} />
-                    <Text style={styles.textoAba}>Ativos</Text>
-                </Pressable>
+              <View style={styles.linkText}>
+                <Text style={[styles.linkLabel, { color: colors.text }]}>{link.label}</Text>
+                <Text style={[styles.linkDescription, { color: colors.textMuted }]}>
+                  {link.description}
+                </Text>
+              </View>
 
-                <Pressable
-                    style={({ pressed }) => [styles.aba, styles.abaAtiva, pressed && styles.pressionado]}
-                    onPress={() => console.log("Já estás na aba Menu")}
-                >
-                    <Ionicons name="menu" size={20} color={C.teal} />
-                    <Text style={[styles.textoAba, styles.textoAbaAtiva]}>Menu</Text>
-                </Pressable>
-            </View>
-        </SafeAreaView>
-    );
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Aparência</Text>
+
+        <View
+          style={[
+            styles.card,
+            styles.cardPadding,
+            { backgroundColor: colors.surfaceRaised, borderColor: colors.border },
+          ]}>
+          <SwitchRow
+            label="Modo escuro"
+            description={isDark ? 'Tema escuro ativado' : 'Tema claro ativado'}
+            icon={isDark ? 'moon-outline' : 'sunny-outline'}
+            value={isDark}
+            onValueChange={toggle}
+          />
+        </View>
+
+        <Pressable
+          onPress={handleLogout}
+          accessibilityRole="button"
+          accessibilityLabel="Sair da conta"
+          style={({ pressed }) => [
+            styles.logout,
+            { backgroundColor: colors.dangerSoft, borderColor: colors.danger },
+            pressed && styles.pressed,
+          ]}>
+          <Ionicons name="log-out-outline" size={20} color={colors.dangerText} />
+          <Text style={[styles.logoutText, { color: colors.dangerText }]}>Sair</Text>
+        </Pressable>
+
+        <Text style={[styles.footer, { color: colors.textMuted }]}>
+          ativosTijuca · versão 1.0.0
+        </Text>
+      </ScrollView>
+
+      <TabBar active="menu" />
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({
-    tela: {
-        flex: 1,
-        backgroundColor: C.page,
-    },
-    topo: {
-        height: 60,
-        backgroundColor: C.surface,
-        paddingHorizontal: 16,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        borderBottomWidth: 1,
-        borderBottomColor: C.border,
-    },
-    marcaLinha: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-    },
-    logoCubos: {
-        width: 24,
-        height: 22,
-        position: "relative",
-    },
-    cubo: {
-        width: 11,
-        height: 11,
-        borderRadius: 2.5,
-        position: "absolute",
-    },
-    marcaTexto: {
-        fontSize: 20,
-        letterSpacing: -0.4,
-    },
-    marcaAzulEscuro: {
-        fontWeight: "800",
-        color: C.navy,
-    },
-    marcaAzulVerde: {
-        fontWeight: "700",
-        color: C.teal,
-    },
-    botaoVoltar: {
-        padding: 6,
-    },
-    meio: {
-        flex: 1,
-        paddingHorizontal: 16,
-        paddingTop: 22,
-    },
-    cartao: {
-        backgroundColor: C.surface,
-        borderRadius: 18,
-        padding: 22,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    tituloCartao: {
-        fontSize: 22,
-        fontWeight: "800",
-        color: C.text,
-        marginBottom: 20,
-    },
-    itemMenu: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 14,
-        marginBottom: 18,
-    },
-    textoItem: {
-        fontSize: 16,
-        fontWeight: "500",
-        color: C.text,
-    },
-    legendaMeio: {
-        marginTop: 22,
-        textAlign: "center",
-        fontSize: 12.5,
-        color: C.muted,
-    },
-    base: {
-        height: 65,
-        backgroundColor: C.surface,
-        borderTopWidth: 1,
-        borderTopColor: C.border,
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        gap: 6,
-    },
-    aba: {
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 8,
-        borderRadius: 12,
-        gap: 3,
-    },
-    abaAtiva: {
-        backgroundColor: "#E3F4F6",
-    },
-    textoAba: {
-        fontSize: 12,
-        fontWeight: "500",
-        color: C.muted,
-    },
-    textoAbaAtiva: {
-        color: C.teal,
-        fontWeight: "600",
-    },
-    pressionado: {
-        opacity: 0.6,
-    },
+  safe: { flex: 1 },
+  content: {
+    padding: spacing.lg,
+    paddingBottom: spacing.xxl,
+    gap: spacing.md,
+  },
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.4,
+  },
+  subtitle: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 20 },
+  profileCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginTop: spacing.sm,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontFamily: fonts.bold, fontSize: 16 },
+  profileText: { flex: 1, gap: 2 },
+  profileName: { fontFamily: fonts.semibold, fontSize: 15 },
+  profileEmail: { fontFamily: fonts.body, fontSize: 12.5 },
+  roleBadge: {
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 5,
+  },
+  roleText: { fontFamily: fonts.semibold, fontSize: 11.5 },
+  sectionTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: 11.5,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    marginTop: spacing.sm,
+  },
+  card: {
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+  },
+  cardPadding: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
+  link: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  linkIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.sm + 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  linkText: { flex: 1, gap: 2 },
+  linkLabel: { fontFamily: fonts.semibold, fontSize: 14.5 },
+  linkDescription: { fontFamily: fonts.body, fontSize: 12, lineHeight: 17 },
+  logout: {
+    minHeight: 52,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  logoutText: { fontFamily: fonts.bold, fontSize: 15 },
+  footer: {
+    fontFamily: fonts.body,
+    fontSize: 11.5,
+    textAlign: 'center',
+    marginTop: spacing.sm,
+  },
+  pressed: { opacity: 0.65 },
 });
